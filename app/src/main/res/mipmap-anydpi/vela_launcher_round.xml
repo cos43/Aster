@@ -1,5 +1,5 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item><shape><solid android:color="#FFFFFF" /><corners android:radius="36dp" /></shape></item>
     <item android:left="7dp" android:top="7dp" android:right="7dp" android:bottom="7dp"
-        android:drawable="@drawable/aster_mark" />
+        android:drawable="@drawable/vela_silhouette" />
 </layer-list>

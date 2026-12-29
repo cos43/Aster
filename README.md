@@ -4,6 +4,10 @@
 
 上游基线：**2.11.39 / `1ab81ff2d57b75358ce18c8eaa179afbbf6428fc`**（2026-12-24）。mihomo 子模块固定于 `d3dadabf36a8bc9b957f3b023e2b41d47cc17cd0`。上游说明保留在 [docs/UPSTREAM_README.md](docs/UPSTREAM_README.md)。
 
+[下载 Vela ARM64 预览版](https://github.com/cos43/Aster/releases/download/v1.1.0-preview/Vela-arm64.apk) · [更新记录](https://github.com/cos43/Aster/releases/tag/v1.1.0-preview)
+
+安装包使用调试签名，不附带节点或订阅。使用自己的配置即可连接。
+
 ## 界面与并排安装
 
 首页使用 [Liquid Glass UI](https://liquidglass.onemorethink.dev/) 的 React 组件。连接开关、分流选择器、流量卡片和底栏分别采用 GlassButton、GlassTabs、GlassCard 和 GlassTabBar。组件和 WebGL2 引擎源码在 `ui/vendor`，首页代码在 `ui/home.tsx`。WebView 只加载 APK 内的文件，关闭网络、文件和内容访问。订阅更新、VPN 授权、服务控制和测速仍由 Android 处理。

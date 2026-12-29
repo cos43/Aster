@@ -1,0 +1,3 @@
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/vela_silhouette" android:filter="true"
+    android:tint="@color/vela_logo_tint" />
