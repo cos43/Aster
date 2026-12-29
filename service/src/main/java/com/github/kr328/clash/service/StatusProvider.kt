@@ -5,11 +5,25 @@ import android.content.ContentValues
 import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
+import com.github.kr328.clash.service.widget.ConnectionWidget
+import com.github.kr328.clash.service.widget.HomeProxyRepository
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import com.github.kr328.clash.common.Global
 
 class StatusProvider : ContentProvider() {
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
         return when (method) {
+            METHOD_HOME_PROXIES -> runBlocking {
+                withTimeout(3000) { HomeProxyRepository.read(requireNotNull(context)) }
+            }
+            METHOD_SELECT_HOME_PROXY -> runBlocking {
+                withTimeout(3000) { HomeProxyRepository.select(requireNotNull(context), extras ?: Bundle()) }
+            }
+            METHOD_SERVICE_RUNNING -> Bundle().apply { putBoolean("running", serviceRunning) }
+            METHOD_WIDGET_STATE -> runBlocking {
+                withTimeout(3000) { ConnectionWidget.snapshot(requireNotNull(context)).toBundle() }
+            }
             METHOD_CURRENT_PROFILE -> {
                 return if (serviceRunning)
                     Bundle().apply {
@@ -58,10 +72,15 @@ class StatusProvider : ContentProvider() {
     }
 
     companion object {
+        const val METHOD_HOME_PROXIES = "asterHomeProxies"
+        const val METHOD_SELECT_HOME_PROXY = "asterSelectHomeProxy"
         const val METHOD_CURRENT_PROFILE = "currentProfile"
+        const val METHOD_SERVICE_RUNNING = "asterServiceRunning"
+        const val METHOD_WIDGET_STATE = "asterWidgetState"
 
         private const val CLASH_SERVICE_RUNNING_FILE = "service_running.lock"
 
+        @Volatile
         var serviceRunning: Boolean = false
             set(value) {
                 field = value
@@ -78,6 +97,7 @@ class StatusProvider : ContentProvider() {
                         delete()
                 }
             }
+        @Volatile
         var currentProfile: String? = null
     }
 }

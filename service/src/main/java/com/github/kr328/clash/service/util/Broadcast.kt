@@ -5,12 +5,15 @@ import android.content.Intent
 import com.github.kr328.clash.common.constants.Intents
 import com.github.kr328.clash.common.constants.Permissions
 import java.util.*
+import com.github.kr328.clash.service.widget.ConnectionWidget
 
 fun Context.sendBroadcastSelf(intent: Intent) {
     sendBroadcast(
         intent.setPackage(this.packageName),
         Permissions.RECEIVE_SELF_BROADCASTS
     )
+    // Explicit delivery also works while no Activity has registered a receiver.
+    ConnectionWidget.requestUpdate(this)
 }
 
 fun Context.sendProfileChanged(uuid: UUID) {

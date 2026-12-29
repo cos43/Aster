@@ -1,0 +1,50 @@
+<resources>
+<string name="aster_add_widget_short">添加桌面组件</string>
+<string name="aster_update_subscription">更新订阅</string>
+<string name="aster_subscription_updating">更新中…</string>
+<string name="aster_subscription_updated">订阅已更新</string>
+<string name="aster_subscription_failed">订阅更新失败或超时，原配置保留。</string>
+<string name="aster_subscription_missing">请先选择一个 URL 订阅配置。</string>
+
+ <string name="aster_home_nodes">代理节点</string>
+ <string name="aster_manage_profiles">订阅管理</string>
+ <string name="aster_test_nodes">测速</string>
+ <string name="aster_testing_nodes">测速中…</string>
+ <string name="aster_nodes_empty">连接后载入节点，之后可在这里直接预选。</string>
+ <string name="aster_nodes_cached">未连接 · 可直接预选下次使用的节点</string>
+ <string name="aster_nodes_auto">当前代理组会自动选择节点</string>
+ <string name="aster_nodes_live">点击节点即可切换，无需离开首页</string>
+ <string name="aster_nodes_retry">暂时无法载入节点，请连接后重试。</string>
+ <string name="aster_selecting_node">切换中…</string>
+ <string name="aster_node_timeout">超时</string>
+ <string name="aster_node_selected">，已选中</string>
+ <string name="aster_node_switch_failed">暂时无法切换，请更新配置后重试。</string>
+ <string name="aster_node_test_failed">测速未完成，请稍后重试。</string>
+
+ <string name="aster_starting">正在连接…</string>
+ <string name="aster_stopping">正在断开…</string>
+ <string name="aster_control_timeout">服务响应时间较长，请检查连接和日志。</string>
+ <string name="aster_start_failed">服务未能完成启动，请检查配置和日志。</string>
+
+ <string name="aster_widget_setup_again">授权或配置已改变，请再点一次连接开关以继续。</string>
+ <string name="aster_headline">让连接，
+轻盈一点。</string><string name="aster_home_offline">未连接</string>
+ <string name="aster_home_online">已连接</string><string name="aster_home_retry">正在重新连接服务…</string>
+ <string name="aster_profiles">配置订阅  ↗</string><string name="aster_profiles_hint">导入、更新与管理</string>
+ <string name="aster_proxies">代理节点  ↗</string><string name="aster_proxies_hint">选择你的下一站</string>
+ <string name="aster_widget_heading">连接，就在桌面。</string>
+ <string name="aster_widget_hint">节点、实时流量、分流模式与连接开关。
+不用打开 App，一眼看见，一触掌握。</string>
+ <string name="aster_add_widget">＋  添加连接组件</string>
+ <string name="aster_add_widget_hint">长按桌面空白处 → 小组件 → Aster → 连接。</string>
+ <string name="aster_settings">设置</string><string name="aster_console">打开完整控制台  →</string>
+ <string name="aster_choose_profile">请先导入配置并设为当前配置，再开启连接。</string>
+ <string name="aster_control_error">暂时无法连接，请在 Aster 中检查当前配置。</string>
+ <string name="aster_about_text">Aster 1.0
+基于 Clash Meta for Android 2.11.39 与 mihomo 定制。
+
+遵循 GPL-3.0，源码保留上游版权与许可证。
+
+连接期间亮屏时，组件每 2 秒刷新。规则模式显示第一个代理组选择的节点；不同规则可能走不同节点。延迟来自最近一次健康检查。</string>
+ <string name="aster_source">上游开源项目</string>
+</resources>

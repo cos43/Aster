@@ -1,0 +1,72 @@
+<resources>
+<string name="aster_add_widget_short">Add widget</string>
+<string name="aster_update_subscription">Update subscription</string>
+<string name="aster_subscription_updating">Updating…</string>
+<string name="aster_subscription_updated">Subscription updated</string>
+<string name="aster_subscription_failed">Update failed or timed out. Existing configuration retained.</string>
+<string name="aster_subscription_missing">Select a URL subscription first.</string>
+
+ <string name="aster_home_nodes">Proxy nodes</string>
+ <string name="aster_manage_profiles">Profiles</string>
+ <string name="aster_test_nodes">Test</string>
+ <string name="aster_testing_nodes">Testing…</string>
+ <string name="aster_nodes_empty">Connect once to load nodes. They will stay available here.</string>
+ <string name="aster_nodes_cached">Disconnected · choose a node for the next connection</string>
+ <string name="aster_nodes_auto">This group selects its route automatically</string>
+ <string name="aster_nodes_live">Tap a node to switch your route</string>
+ <string name="aster_nodes_retry">Unable to load nodes. Tap connect or try again.</string>
+ <string name="aster_selecting_node">Switching…</string>
+ <string name="aster_node_timeout">Timeout</string>
+ <string name="aster_node_selected">, selected</string>
+ <string name="aster_node_switch_failed">Unable to switch. Refresh the profile and try again.</string>
+ <string name="aster_node_test_failed">Health check did not complete. Try again.</string>
+
+ <string name="aster_starting">Connecting…</string>
+ <string name="aster_stopping">Disconnecting…</string>
+ <string name="aster_control_timeout">Still waiting for the service. Check the connection and logs.</string>
+ <string name="aster_start_failed">The service stopped before connecting. Check the profile and logs.</string>
+
+ <string name="aster_widget_setup_again">Setup changed. Tap the connection switch again to continue.</string>
+ <color name="aster_icon_background">#EFF7FF</color>
+ <string name="aster_headline">A lighter way
+to connect.</string>
+ <string name="aster_home_offline">Disconnected</string>
+ <string name="aster_home_online">Connected</string>
+ <string name="aster_home_retry">Reconnecting to the service…</string>
+ <string name="aster_profiles">Profiles  ↗</string><string name="aster_profiles_hint">Import and manage</string>
+ <string name="aster_proxies">Nodes  ↗</string><string name="aster_proxies_hint">Choose your route</string>
+ <string name="aster_widget_heading">Right on your home screen.</string>
+ <string name="aster_widget_hint">Your node, live traffic and routing modes.
+Everything you need, without opening Aster.</string>
+ <string name="aster_add_widget">＋  Add connection widget</string>
+ <string name="aster_add_widget_hint">Long press your home screen → Widgets → Aster → Connection.</string>
+ <string name="aster_settings">Settings</string><string name="aster_console">Full dashboard  →</string>
+ <string name="aster_footer">A S T E R   ·   Powered by mihomo</string>
+ <string name="aster_choose_profile">Import and select a profile before connecting.</string>
+ <string name="aster_control_error">Unable to connect. Check your profile in Aster.</string>
+ <string name="aster_about_text">Aster 1.0
+A personal Android client based on Clash Meta for Android 2.11.39 and mihomo.
+
+Licensed under GPL-3.0. Upstream copyright and notices are included in the source.
+
+The widget updates every 2 seconds while connected and the screen is on. The title follows the first routing group in Rule mode; different rules may use different nodes. Latency is the latest cached health check.</string>
+ <string name="aster_source">Upstream source</string>
+ <style name="AsterTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+  <item name="android:fontFamily">sans</item><item name="android:colorAccent">#078BFF</item>
+  <item name="android:windowLightStatusBar">true</item><item name="android:windowActionModeOverlay">true</item>
+  <item name="android:windowBackground">#F3F7FC</item>
+ </style>
+ <style name="AsterHomeTile">
+  <item name="android:layout_width">0dp</item><item name="android:layout_height">106dp</item><item name="android:layout_weight">1</item>
+  <item name="android:orientation">vertical</item><item name="android:padding">18dp</item><item name="android:gravity">center_vertical</item>
+  <item name="android:background">@drawable/aster_white_card</item>
+ </style>
+ <style name="AsterTileTitle">
+  <item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item>
+  <item name="android:textSize">18sp</item><item name="android:textColor">#12253A</item><item name="android:fontFamily">sans-serif-medium</item>
+ </style>
+ <style name="AsterTileSubtitle">
+  <item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item><item name="android:layout_marginTop">8dp</item>
+  <item name="android:textSize">12sp</item><item name="android:textColor">#607C96</item>
+ </style>
+</resources>

@@ -41,6 +41,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
 
         install(AppListCacheModule(self))
         install(TimeZoneModule(self))
+        install(WidgetModule(self))
         install(SuspendModule(self))
 
         try {
@@ -86,6 +87,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         if (StatusProvider.serviceRunning)
             return stopSelf()
 
+        StatusProvider.currentProfile = null
         StatusProvider.serviceRunning = true
 
         StaticNotificationModule.createNotificationChannel(this)

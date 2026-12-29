@@ -35,6 +35,7 @@ class ClashService : BaseService() {
 
         install(AppListCacheModule(self))
         install(TimeZoneModule(self))
+        install(WidgetModule(self))
         install(SuspendModule(self))
 
         try {
@@ -72,6 +73,7 @@ class ClashService : BaseService() {
         if (StatusProvider.serviceRunning)
             return stopSelf()
 
+        StatusProvider.currentProfile = null
         StatusProvider.serviceRunning = true
 
         StaticNotificationModule.createNotificationChannel(this)

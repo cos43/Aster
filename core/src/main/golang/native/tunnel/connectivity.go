@@ -1,10 +1,11 @@
 package tunnel
 
 import (
+	"context"
 	"sync"
+	"time"
 
 	"github.com/metacubex/mihomo/adapter/outboundgroup"
-	"github.com/metacubex/mihomo/constant/provider"
 	"github.com/metacubex/mihomo/log"
 	"github.com/metacubex/mihomo/tunnel"
 )
@@ -27,14 +28,24 @@ func HealthCheck(name string) {
 
 	wg := &sync.WaitGroup{}
 
-	for _, pr := range g.Providers() {
+	// GLOBAL's compatible provider has an empty health-check URL. Probe the
+	// actual entries instead, using the same URL as the UI's delay lookup.
+	slots := make(chan struct{}, 10)
+	for _, proxy := range g.Proxies() {
+		switch proxy.Type().String() {
+		case "Direct", "Reject", "RejectDrop", "Pass":
+			continue
+		}
+		proxy := proxy
 		wg.Add(1)
-
-		go func(provider provider.ProxyProvider) {
-			provider.HealthCheck()
-
-			wg.Done()
-		}(pr)
+		go func() {
+			defer wg.Done()
+			slots <- struct{}{}
+			defer func() { <-slots }()
+			ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+			defer cancel()
+			_, _ = proxy.URLTest(ctx, "https://www.gstatic.com/generate_204", nil)
+		}()
 	}
 
 	wg.Wait()

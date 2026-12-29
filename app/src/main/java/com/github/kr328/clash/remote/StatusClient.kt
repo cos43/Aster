@@ -15,6 +15,10 @@ class StatusClient(private val context: Context) {
                 .build()
         }
 
+    fun isRunning(): Boolean = context.contentResolver.call(
+        uri, StatusProvider.METHOD_SERVICE_RUNNING, null, null
+    )?.getBoolean("running") == true
+
     fun currentProfile(): String? {
         return try {
             val result = context.contentResolver.call(

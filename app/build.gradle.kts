@@ -44,6 +44,11 @@ task("downloadGeoFiles") {
         "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/BundleMRS.7z" to "BundleMRS.7z",
     )
 
+    onlyIf {
+        project.findProperty("refreshGeoFiles") == "true" ||
+            geoFilesUrls.values.any { !file("$geoFilesDownloadDir/$it").isFile }
+    }
+
     doLast {
         geoFilesUrls.forEach { (downloadUrl, outputFileName) ->
             val url = URL(downloadUrl)

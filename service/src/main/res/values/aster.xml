@@ -1,0 +1,22 @@
+<resources>
+    <string name="aster_widget_name">Aster · Connection</string>
+    <string name="aster_widget_description">Node, traffic, routing modes and connection switch.</string>
+    <string name="aster_connected">Connected</string>
+    <string name="aster_disconnected">Disconnected</string>
+    <string name="aster_connecting">Connecting…</string>
+    <string name="aster_import_first">Import a profile to get started</string>
+    <string name="aster_mode_rule">Rule</string><string name="aster_mode_global">Global</string><string name="aster_mode_direct">Direct</string>
+    <string name="aster_selected">, selected</string>
+    <string name="aster_connect">Connect</string><string name="aster_disconnect">Disconnect</string>
+    <string name="aster_refresh">Refresh status</string><string name="aster_widget_error">Unable to update. Open Aster and try again.</string>
+    <style name="AsterWidgetMetric">
+        <item name="android:layout_width">match_parent</item><item name="android:layout_height">21dp</item>
+        <item name="android:textColor">#607C96</item><item name="android:textSize">11sp</item>
+        <item name="android:maxLines">1</item><item name="android:ellipsize">end</item><item name="android:gravity">center_vertical</item>
+    </style>
+    <style name="AsterWidgetMode">
+        <item name="android:layout_width">54dp</item><item name="android:layout_height">48dp</item>
+        <item name="android:textColor">#607C96</item><item name="android:textSize">13sp</item><item name="android:textStyle">bold</item>
+        <item name="android:gravity">center</item><item name="android:lineSpacingExtra">0dp</item><item name="android:includeFontPadding">false</item>
+    </style>
+</resources>

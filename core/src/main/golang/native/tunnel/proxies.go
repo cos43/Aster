@@ -185,6 +185,9 @@ func convertProxies(proxies []C.Proxy, uiSubtitlePattern *regexp2.Regexp) []*Pro
 		}
 		testURL := "https://www.gstatic.com/generate_204"
 		for k := range p.ExtraDelayHistories() {
+			if len(p.ExtraDelayHistories()[testURL].History) > 0 {
+				break
+			}
 			if len(k) > 0 {
 				testURL = k
 				break
@@ -197,7 +200,7 @@ func convertProxies(proxies []C.Proxy, uiSubtitlePattern *regexp2.Regexp) []*Pro
 			Title:    strings.TrimSpace(title),
 			Subtitle: strings.TrimSpace(subtitle),
 			Type:     p.Type().String(),
-			Delay:    int(p.LastDelayForTestUrl(testURL)),
+			Delay:    displayDelay(p, testURL),
 			IsGroup:  isGroup,
 		})
 	}
@@ -226,6 +229,9 @@ func collectProviders(providers []provider.ProxyProvider, uiSubtitlePattern *reg
 
 			testURL := "https://www.gstatic.com/generate_204"
 			for k := range px.ExtraDelayHistories() {
+				if len(px.ExtraDelayHistories()[testURL].History) > 0 {
+					break
+				}
 				if len(k) > 0 {
 					testURL = k
 					break
@@ -238,11 +244,19 @@ func collectProviders(providers []provider.ProxyProvider, uiSubtitlePattern *reg
 				Title:    strings.TrimSpace(title),
 				Subtitle: strings.TrimSpace(subtitle),
 				Type:     px.Type().String(),
-				Delay:    int(px.LastDelayForTestUrl(testURL)),
+				Delay:    displayDelay(px, testURL),
 				IsGroup:  isGroup,
 			})
 		}
 	}
 
 	return result
+}
+
+// 65535 also means "no history" in mihomo; reserve the UI timeout for an actual test.
+func displayDelay(p C.Proxy, url string) int {
+	if len(p.ExtraDelayHistories()[url].History) == 0 {
+		return 0
+	}
+	return int(p.LastDelayForTestUrl(url))
 }

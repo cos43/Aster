@@ -65,6 +65,10 @@ class ConfigurationModule(service: Service) : Module<ConfigurationModule.LoadExc
 
                 SelectionDao().removeSelections(active.uuid, remove)
 
+                if (Clash.queryTunnelState().mode == com.github.kr328.clash.core.model.TunnelState.Mode.Global &&
+                    SelectionDao().querySelections(active.uuid).none { it.proxy == "GLOBAL" }) {
+                    com.github.kr328.clash.service.widget.GlobalRoute.useProxyGroupIfDirect(service)
+                }
                 StatusProvider.currentProfile = active.name
 
                 service.sendProfileLoaded(current)

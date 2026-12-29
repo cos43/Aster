@@ -1,0 +1,9 @@
+<resources>
+    <string name="aster_widget_name">Aster · 连接</string>
+    <string name="aster_widget_description">查看节点与流量，一键连接，切换规则、全局和直连。</string>
+    <string name="aster_connected">已连接</string><string name="aster_disconnected">未连接</string><string name="aster_connecting">正在连接…</string>
+    <string name="aster_import_first">先导入一份配置，开启连接</string>
+    <string name="aster_mode_rule">规则</string><string name="aster_mode_global">全局</string><string name="aster_mode_direct">直连</string>
+    <string name="aster_selected">，已选中</string><string name="aster_connect">连接</string><string name="aster_disconnect">断开连接</string>
+    <string name="aster_refresh">刷新状态</string><string name="aster_widget_error">暂时无法更新，请打开 Aster 重试。</string>
+</resources>

@@ -1,0 +1,22 @@
+# Local smoke-test fixture. This routes directly; it provides no remote proxy node.
+# Import your own subscription for normal use.
+mixed-port: 7890
+allow-lan: false
+mode: rule
+log-level: info
+dns:
+  enable: true
+  enhanced-mode: fake-ip
+  nameserver:
+    - https://dns.google/dns-query
+proxies:
+  - name: Direct-Test
+    type: direct
+proxy-groups:
+  - name: Aster Test
+    type: select
+    proxies:
+      - Direct-Test
+      - REJECT
+rules:
+  - MATCH,Aster Test
