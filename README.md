@@ -6,7 +6,7 @@
 
 ## 使用
 
-安装 `dist/Aster-1.0-arm64.apk`，打开 Aster → 配置订阅 → 导入自己的 Clash YAML 配置或订阅 → 设为当前配置。首次连接按系统提示授权 VPN。APK 是个人测试用 Debug 构建，包名为 `io.github.cos43.aster`，可与原版 Clash Meta 共存。
+从 [Releases](https://github.com/cos43/Aster/releases) 下载 ARM64 测试 APK，或本地构建 `dist/Aster-1.0-arm64.apk`。安装后，打开 Aster → 配置订阅 → 导入自己的 Clash YAML 配置或订阅 → 设为当前配置。首次连接按系统提示授权 VPN。APK 是个人测试用 Debug 构建，包名为 `io.github.cos43.aster`，可与原版 Clash Meta 共存。
 
 首页直接展示代理组和节点，支持切换节点、查看延迟与测速；断开后保留最近的节点列表，并可预选下次连接使用的节点。首页开关即时显示操作状态，服务事件驱动刷新，不再等待原来的两秒轮询。
 
