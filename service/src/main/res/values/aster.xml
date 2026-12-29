@@ -1,5 +1,5 @@
 <resources>
-    <string name="aster_widget_name">Aster · Connection</string>
+    <string name="aster_widget_name">Vela · Connection</string>
     <string name="aster_widget_description">Node, traffic, routing modes and connection switch.</string>
     <string name="aster_connected">Connected</string>
     <string name="aster_disconnected">Disconnected</string>
@@ -8,15 +8,50 @@
     <string name="aster_mode_rule">Rule</string><string name="aster_mode_global">Global</string><string name="aster_mode_direct">Direct</string>
     <string name="aster_selected">, selected</string>
     <string name="aster_connect">Connect</string><string name="aster_disconnect">Disconnect</string>
-    <string name="aster_refresh">Refresh status</string><string name="aster_widget_error">Unable to update. Open Aster and try again.</string>
+    <string name="aster_refresh">Refresh status</string><string name="aster_widget_error">Unable to update. Open Vela and try again.</string>
+    <string name="aster_widget_profiles">Profiles</string>
+    <string name="aster_widget_show_chart">Show traffic graph</string>
+    <string name="aster_widget_show_totals">Show traffic totals</string>
+    <string name="aster_widget_status">Connection status</string>
+    <string name="aster_widget_graph">Download / upload in the last 60 seconds</string>
+    <string name="aster_widget_timeout">Speed test timed out</string>
     <style name="AsterWidgetMetric">
-        <item name="android:layout_width">match_parent</item><item name="android:layout_height">21dp</item>
-        <item name="android:textColor">#607C96</item><item name="android:textSize">11sp</item>
-        <item name="android:maxLines">1</item><item name="android:ellipsize">end</item><item name="android:gravity">center_vertical</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/vela_muted</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+    <style name="AsterWidgetRate" parent="AsterWidgetMetric">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:layout_marginBottom">2dp</item>
     </style>
     <style name="AsterWidgetMode">
-        <item name="android:layout_width">54dp</item><item name="android:layout_height">48dp</item>
-        <item name="android:textColor">#607C96</item><item name="android:textSize">13sp</item><item name="android:textStyle">bold</item>
-        <item name="android:gravity">center</item><item name="android:lineSpacingExtra">0dp</item><item name="android:includeFontPadding">false</item>
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:textColor">@color/vela_ink</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:gravity">center</item>
+        <item name="android:includeFontPadding">false</item>
     </style>
+    <string name="aster_widget_minute">Last 60 s</string>
+    <string name="aster_widget_peak">Peak  %1$s</string>
+    <string name="aster_picker_done">Done</string>
+    <string name="aster_picker_groups">Choose group</string>
+    <string name="aster_picker_open">Switch node</string>
+    <string name="aster_picker_empty">Connect once to load nodes</string>
+    <string name="aster_picker_auto">No manual groups available</string>
+    <string name="aster_picker_stale">Nodes changed. Please choose again.</string>
+    <string name="aster_picker_selected">Selected %1$s</string>
+    <string name="vela_down">↓  Down</string>
+    <string name="vela_up">↑  Up</string>
 </resources>

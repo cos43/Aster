@@ -59,7 +59,9 @@ class LargeActionCard @JvmOverloads constructor(
 
         minimumHeight = context.getPixels(R.dimen.large_action_card_min_height)
         radius = context.getPixels(R.dimen.large_action_card_radius).toFloat()
-        elevation = context.getPixels(R.dimen.large_action_card_elevation).toFloat()
-        setCardBackgroundColor(context.resolveThemedColor(com.google.android.material.R.attr.colorSurface))
+        strokeColor = context.resolveThemedColor(R.attr.asterEdge)
+        strokeWidth = context.resources.displayMetrics.density.toInt().coerceAtLeast(1)
+        cardElevation = context.getPixels(R.dimen.large_action_card_elevation).toFloat()
+        setCardBackgroundColor(context.resolveThemedColor(R.attr.asterFill))
     }
 }

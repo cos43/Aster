@@ -6,12 +6,13 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
+import android.text.Spanned
+import android.text.SpannableString
+import android.text.style.RelativeSizeSpan
+import android.text.style.ForegroundColorSpan
+import androidx.core.content.ContextCompat
 import android.net.VpnService
 import android.os.Bundle
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.widget.RemoteViews
 import android.widget.Toast
@@ -35,14 +36,30 @@ class ConnectionWidget : AppWidgetProvider() {
     override fun onEnabled(context: Context) = refresh(context)
     override fun onRestored(context: Context, old: IntArray, new: IntArray) = refresh(context)
 
+    override fun onDeleted(context: Context, ids: IntArray) {
+        val prefs = preferences(context).edit()
+        ids.forEach { prefs.remove(it.toString()); NodePicker.close(it) }
+        prefs.apply()
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             Intent.ACTION_LOCALE_CHANGED, Intent.ACTION_MY_PACKAGE_REPLACED -> refresh(context)
-            ACTION_REFRESH, ACTION_MODE -> {
+            ACTION_CHART -> {
+                val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+                if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return
+                val prefs = preferences(context)
+                prefs.edit().putBoolean(id.toString(), !prefs.getBoolean(id.toString(), false)).apply()
+                refresh(context)
+            }
+            ACTION_REFRESH, ACTION_MODE, NodePicker.ACTION -> {
                 val pending = goAsync()
                 scope.launch {
                     try {
                         withTimeout(8000) {
+                            if (intent.action == NodePicker.ACTION) {
+                                updateMutex.withLock { NodePicker.handle(context, intent) }
+                            }
                             if (intent.action == ACTION_MODE) {
                                 val mode = when (intent.getStringExtra("mode")) {
                                     "rule" -> TunnelState.Mode.Rule
@@ -92,8 +109,9 @@ class ConnectionWidget : AppWidgetProvider() {
         const val ACTION_MODE = "io.github.cos43.aster.widget.MODE"
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private val updateMutex = Mutex()
-        private val activeColor = Color.rgb(18, 37, 58)
-        private val mutedColor = Color.rgb(95, 119, 142)
+        private const val ACTION_CHART = "io.github.cos43.aster.widget.CHART"
+        private val history = TrafficHistory()
+        private fun preferences(context: Context) = context.getSharedPreferences("widget_views", Context.MODE_PRIVATE)
 
         fun component(context: Context) = ComponentName(context, ConnectionWidget::class.java)
         fun hasWidgets(context: Context) = AppWidgetManager.getInstance(context).getAppWidgetIds(component(context)).isNotEmpty()
@@ -117,7 +135,7 @@ class ConnectionWidget : AppWidgetProvider() {
             val now = Clash.queryTrafficNow()
             val total = Clash.queryTrafficTotal()
             return WidgetState(
-                title = selection.first.ifBlank { StatusProvider.currentProfile ?: "Aster" },
+                title = selection.first.ifBlank { StatusProvider.currentProfile ?: "Vela" },
                 subtitle = profile ?: context.getString(R.string.aster_connected),
                 mode = mode, running = true, ready = true, hasProfile = profile != null, delay = selection.second,
                 downloaded = WidgetFormatting.download(total), uploaded = WidgetFormatting.upload(total),
@@ -148,21 +166,83 @@ class ConnectionWidget : AppWidgetProvider() {
             val ids = manager.getAppWidgetIds(component(context))
             if (ids.isEmpty()) return@withLock
             val state = snapshot(context)
-            for (id in ids) manager.updateAppWidget(id, views(context, state, manager.getAppWidgetOptions(id)))
+            history.record(android.os.SystemClock.elapsedRealtime(), state)
+            val prefs = preferences(context)
+            val charts = mutableMapOf<Int, android.graphics.Bitmap>()
+            val profile = ServiceStore(context).activeProfile?.toString()
+            for (id in ids) {
+                if (NodePicker.showing(id, profile)) continue
+                val options = manager.getAppWidgetOptions(id)
+                val landscape = context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                val width = options.getInt(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300)
+                val height = options.getInt(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 160)
+                val tall = height >= 206
+                // In a tall cell show both series and counters. Compact cells swap the two in place.
+                val graph = if (tall) state.ready && !prefs.getBoolean(id.toString(), false)
+                    else state.ready && prefs.getBoolean(id.toString(), false)
+                val views = views(context, state, id, width, height, tall, graph)
+                if (graph) {
+                    val plotHeight = if (tall) ((height - 120) * .55f - 20) else (height - 98).toFloat()
+                    val pixels = (480 * plotHeight / (width - 32).coerceAtLeast(100)).toInt().coerceIn(52, 300)
+                    val chart = charts.getOrPut(pixels) { TrafficPlot.thumbnail(history, pixels, ContextCompat.getColor(context, R.color.vela_down), ContextCompat.getColor(context, R.color.vela_up)) }
+                    views.setImageViewBitmap(if (tall) R.id.aster_history_graph else R.id.aster_widget_chart, chart)
+                }
+                manager.updateAppWidget(id, views)
+            }
         }
 
-        fun views(context: Context, state: WidgetState, options: Bundle = Bundle()): RemoteViews {
+        private fun views(context: Context, state: WidgetState, id: Int, width: Int, height: Int, tall: Boolean, graph: Boolean): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.aster_connection_widget)
             views.setInt(R.id.aster_card, "setBackgroundResource", if (state.running) R.drawable.aster_widget_background else R.drawable.aster_widget_background_off)
-            views.setTextViewText(R.id.aster_node, state.title)
-            views.setTextViewText(R.id.aster_subtitle, state.subtitle)
-            views.setTextViewText(R.id.aster_down_total, "↓  ${WidgetFormatting.bytes(state.downloaded)}")
-            views.setTextViewText(R.id.aster_up_total, "↑  ${WidgetFormatting.bytes(state.uploaded)}")
-            views.setTextViewText(R.id.aster_down_rate, "↓  ${WidgetFormatting.rate(state.downRate)}")
-            views.setTextViewText(R.id.aster_up_rate, "↑  ${WidgetFormatting.rate(state.upRate)}")
-            views.setTextViewText(R.id.aster_status, context.getString(if (state.ready) R.string.aster_connected else if (state.running) R.string.aster_connecting else R.string.aster_disconnected))
-            views.setTextViewText(R.id.aster_latency, if (state.delay in 1..65534) "${state.delay} ms" else "— ms")
-            views.setImageViewResource(R.id.aster_power, if (state.running) R.drawable.aster_power_on else R.drawable.aster_power_off)
+            fun dp(value: Int) = (context.resources.displayMetrics.density * value).toInt()
+            val pad = dp(when { tall -> 14; height >= 155 -> 9; else -> 3 })
+            views.setViewPadding(R.id.aster_contents, dp(if (tall) 18 else 14), pad, dp(if (tall) 18 else 14), pad)
+            views.setTextViewText(R.id.aster_node, if (state.hasProfile) state.title else "Vela")
+            fun color(res: Int) = ContextCompat.getColor(context, res)
+            val status = when {
+                !state.hasProfile -> R.string.aster_import_first
+                state.ready -> R.string.aster_connected
+                state.running -> R.string.aster_connecting
+                else -> R.string.aster_disconnected
+            }
+            val latency = when (state.delay) {
+                in 1..65534 -> "  ·  ${state.delay} ms"
+                65535 -> "  ·  " + context.getString(R.string.aster_widget_timeout)
+                else -> ""
+            }
+            val profile = if (state.ready && state.subtitle.isNotBlank()) "  ·  ${state.subtitle}" else ""
+            views.setTextViewText(R.id.aster_subtitle, context.getString(status) + latency + profile)
+            views.setViewVisibility(R.id.aster_legend, if (height >= 242) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.aster_connecting_ring, if (state.running && !state.ready) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.aster_history, if (graph && tall) View.VISIBLE else View.GONE)
+            views.setTextViewText(R.id.aster_history_peak, context.getString(R.string.aster_widget_peak, WidgetFormatting.rate(history.peak())))
+            views.setViewVisibility(R.id.aster_totals, if (graph && !tall) View.GONE else View.VISIBLE)
+            views.setViewVisibility(R.id.aster_widget_chart, if (graph && !tall) View.VISIBLE else View.GONE)
+            val switch = PendingIntent.getBroadcast(context, id,
+                Intent(context, ConnectionWidget::class.java).setAction(ACTION_CHART).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val scale = context.resources.configuration.fontScale.coerceAtLeast(1f)
+            val size = minOf((if (tall) 25f else if (height >= 146) 20f else 15f) / scale,
+                (width - 40) / 10.5f / scale)
+            fun metric(rateId: Int, totalId: Int, label: Int, rate: Long, total: Long) {
+                val value = WidgetFormatting.rate(rate)
+                val units = value.indexOf(' ') + 1
+                val display = SpannableString(value).apply {
+                    setSpan(RelativeSizeSpan(.58f), units, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    setSpan(ForegroundColorSpan(color(R.color.vela_muted)), units, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                val caption = context.getString(label) + if (width / scale >= 264)
+                    "  ·  " + WidgetFormatting.bytes(total) else "  " + WidgetFormatting.bytes(total)
+                views.setTextViewText(totalId, caption)
+                views.setTextViewText(rateId, display)
+                views.setTextViewTextSize(rateId, android.util.TypedValue.COMPLEX_UNIT_SP, size)
+            }
+            metric(R.id.aster_down_rate, R.id.aster_down_total, R.string.vela_down, state.downRate, state.downloaded)
+            metric(R.id.aster_up_rate, R.id.aster_up_total, R.string.vela_up, state.upRate, state.uploaded)
+            views.setTextViewTextSize(R.id.aster_node, android.util.TypedValue.COMPLEX_UNIT_SP, if (tall) 19f else 16f)
+            views.setInt(R.id.aster_power_track, "setBackgroundResource",
+                if (state.ready) R.drawable.aster_power_on else R.drawable.aster_power_off)
+            views.setViewVisibility(R.id.aster_power_gap, if (state.running) View.VISIBLE else View.GONE)
             views.setContentDescription(R.id.aster_power, context.getString(if (state.running) R.string.aster_disconnect else R.string.aster_connect))
             // Routine toggles never launch an Activity. Consent/setup keeps a direct Activity
             // PendingIntent, so Android can show its permission screen without a trampoline.
@@ -173,9 +253,17 @@ class ConnectionWidget : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             ) else activity(context, 1, "com.github.kr328.clash.WidgetControlActivity")
             views.setOnClickPendingIntent(R.id.aster_power, power)
-            views.setOnClickPendingIntent(R.id.aster_node_area, activity(context, 2, "com.github.kr328.clash.AsterActivity"))
+            views.setViewVisibility(R.id.aster_home, if (width >= 220) View.VISIBLE else View.GONE)
+            views.setOnClickPendingIntent(R.id.aster_home, activity(context, 3, "com.github.kr328.clash.AsterActivity"))
+            val since = StatusProvider.connectedAt
+            val clock = state.ready && since > 0L && width / scale >= 248
+            views.setViewVisibility(R.id.vela_duration, if (clock) View.VISIBLE else View.GONE)
+            views.setChronometer(R.id.vela_duration, since, null, clock)
+            views.setOnClickPendingIntent(R.id.vela_duration, activity(context, 3, "com.github.kr328.clash.AsterActivity"))
+            views.setOnClickPendingIntent(R.id.aster_node_area, activity(context, 3, "com.github.kr328.clash.AsterActivity"))
+            views.setOnClickPendingIntent(R.id.aster_node_chevron,
+                if (state.hasProfile) NodePicker.open(context, id) else activity(context, 5, "com.github.kr328.clash.ProfilesActivity"))
             views.setOnClickPendingIntent(R.id.aster_card, activity(context, 3, "com.github.kr328.clash.AsterActivity"))
-            views.setOnClickPendingIntent(R.id.aster_refresh, broadcast(context, 4, ACTION_REFRESH))
             val modes = listOf(Triple(R.id.aster_rule, TunnelState.Mode.Rule, "rule"), Triple(R.id.aster_global, TunnelState.Mode.Global, "global"), Triple(R.id.aster_direct, TunnelState.Mode.Direct, "direct"))
             modes.forEachIndexed { i, (view, mode, name) ->
                 val label = context.getString(when (mode) {
@@ -184,19 +272,14 @@ class ConnectionWidget : AppWidgetProvider() {
                     else -> R.string.aster_mode_rule
                 })
                 val selected = state.mode == mode
-                val text = SpannableString(label + if (selected) "\n▴" else "\n ")
-                if (selected) text.setSpan(ForegroundColorSpan(Color.rgb(7, 139, 255)), label.length + 1, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                views.setTextViewText(view, text)
-                views.setTextColor(view, if (selected) activeColor else mutedColor)
+                views.setTextViewText(view, label)
+                views.setInt(view, "setBackgroundResource", if (selected) R.drawable.aster_mode_selected else 0)
+                views.setTextColor(view, color(if (selected) R.color.vela_ink else R.color.vela_muted))
                 views.setContentDescription(view, label + if (selected) context.getString(R.string.aster_selected) else "")
                 views.setOnClickPendingIntent(view, broadcast(context, 10 + i, ACTION_MODE, name))
             }
-            // Narrow launchers get a readable two-column layout, never clipped status labels.
-            val landscape = context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-            val width = options.getInt(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300)
-            views.setViewVisibility(R.id.aster_status_column, if (width < 280) View.GONE else View.VISIBLE)
-            val height = options.getInt(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 160)
-            views.setViewVisibility(R.id.aster_subtitle, if (height < 145) View.GONE else View.VISIBLE)
+            views.setOnClickPendingIntent(R.id.aster_history, switch)
+            views.setOnClickPendingIntent(R.id.aster_metrics, if (state.ready) switch else activity(context, 3, "com.github.kr328.clash.AsterActivity"))
             return views
         }
         private fun activity(context: Context, request: Int, name: String): PendingIntent = PendingIntent.getActivity(
@@ -223,7 +306,7 @@ data class WidgetState(
     }
     companion object {
         fun fromBundle(bundle: Bundle) = WidgetState(
-            bundle.getString("title") ?: "Aster", bundle.getString("subtitle") ?: "",
+            bundle.getString("title") ?: "Vela", bundle.getString("subtitle") ?: "",
             runCatching { TunnelState.Mode.valueOf(bundle.getString("mode") ?: "Rule") }.getOrDefault(TunnelState.Mode.Rule),
             bundle.getBoolean("running"), bundle.getBoolean("ready"), bundle.getBoolean("hasProfile"), bundle.getInt("delay"),
             bundle.getLong("downloaded"), bundle.getLong("uploaded"), bundle.getLong("downRate"), bundle.getLong("upRate")

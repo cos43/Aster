@@ -8,17 +8,23 @@ class WidgetFormattingTest {
     @Test fun decodesAllCounterScales() {
         for (scale in 0..3) {
             val packed = (scale.toLong() shl 30) or 123
-            assertEquals(123L shl (scale * 10), WidgetFormatting.unpack(packed))
+            assertEquals(listOf(123L, 1259L, 1289748L, 1320702443L)[scale], WidgetFormatting.unpack(packed))
         }
     }
     @Test fun separatesUnsignedUploadAndDownloadHalves() {
         val traffic = (0xc0000002L shl 32) or 0x80000003L
-        assertEquals(2L shl 30, WidgetFormatting.upload(traffic))
-        assertEquals(3L shl 20, WidgetFormatting.download(traffic))
+        assertEquals(21474836L, WidgetFormatting.upload(traffic))
+        assertEquals(31457L, WidgetFormatting.download(traffic))
     }
     @Test fun masksSignExtensionAndSupportsLargestCounter() {
-        assertEquals(0x3fffffffL shl 30, WidgetFormatting.unpack(-1))
+        assertEquals((0x3fffffffL shl 30) / 100L, WidgetFormatting.unpack(-1))
         assertEquals(0, WidgetFormatting.download(0))
+    }
+    @Test fun matchesNativePackedExamples() {
+        assertEquals(1024L, WidgetFormatting.unpack(1024))
+        assertEquals(160L * 1024, WidgetFormatting.unpack(0x40000000L or 16000))
+        assertEquals(1572864L, WidgetFormatting.unpack(0x80000000L or 150))
+        assertEquals(2L shl 30, WidgetFormatting.unpack(0xc0000000L or 200))
     }
     @Test fun formatsZeroAndUnitBoundaries() {
         val previous = Locale.getDefault()

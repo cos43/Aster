@@ -1,7 +1,6 @@
 package com.github.kr328.clash
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.content.BroadcastReceiver
@@ -13,16 +12,19 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
-import android.view.View
-import android.widget.FrameLayout
-import android.widget.TextView
 import android.widget.Toast
-import android.widget.ScrollView
 import com.github.kr328.clash.common.compat.registerReceiverCompat
 import com.github.kr328.clash.common.constants.Intents
 import com.github.kr328.clash.common.constants.Permissions
 import com.github.kr328.clash.service.StatusProvider
-import com.github.kr328.clash.service.R as ServiceR
+import com.github.kr328.clash.design.R as DesignR
+import com.github.kr328.clash.design.model.DarkMode
+import com.github.kr328.clash.design.store.UiStore
+import com.github.kr328.clash.service.widget.TrafficHistory
+import com.github.kr328.clash.service.widget.WidgetFormatting
+import org.json.JSONArray
+import org.json.JSONObject
+import android.content.res.Configuration
 import com.github.kr328.clash.util.startClashService
 import com.github.kr328.clash.util.stopClashService
 import com.github.kr328.clash.util.withProfile
@@ -36,7 +38,9 @@ class AsterActivity : Activity(), CoroutineScope by MainScope() {
     private var updates: Job? = null
     private var updatingProfile: String? = null
     private var subscriptionTimeout: Job? = null
-    private var card: View? = null
+    private lateinit var home: GlassHome
+    private val traffic = TrafficHistory()
+    private var dark = false
     private lateinit var proxyPanel: HomeProxyPanel
     private var lastState: WidgetState? = null
     private var pendingTarget: Boolean? = null
@@ -61,25 +65,37 @@ class AsterActivity : Activity(), CoroutineScope by MainScope() {
     private fun trace(message: String) {
         if (BuildConfig.DEBUG) android.util.Log.d("AsterHome", "${SystemClock.elapsedRealtime()} $message")
     }
+    private fun nightMode() = when (UiStore(this).darkMode) {
+        DarkMode.ForceLight -> false
+        DarkMode.ForceDark -> true
+        DarkMode.Auto -> resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        dark = nightMode()
+        setTheme(if (dark) DesignR.style.AppThemeDark else DesignR.style.AppThemeLight)
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(243, 247, 252)
-        window.navigationBarColor = Color.rgb(243, 247, 252)
-        if (Build.VERSION.SDK_INT >= 23) window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+        window.statusBarColor = if (dark || Build.VERSION.SDK_INT < 23) Color.rgb(15, 15, 17) else Color.rgb(245, 245, 247)
+        window.navigationBarColor = if (dark || Build.VERSION.SDK_INT < 27) Color.rgb(15, 15, 17) else Color.rgb(245, 245, 247)
         setContentView(R.layout.aster_home)
-        if (Build.VERSION.SDK_INT >= 35) {
-            window.decorView.setOnApplyWindowInsetsListener { view, insets ->
-                val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars())
-                view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-                insets
+        proxyPanel = HomeProxyPanel(this, this, { home.update("proxies", it) }) { refreshes.trySend(Unit) }
+        home = GlassHome(this, dark, this) { action, value ->
+            when (action) {
+                "power" -> toggle()
+                "profiles" -> open(ProfilesActivity::class.java)
+                "settings" -> open(SettingsActivity::class.java)
+                "console" -> open(MainActivity::class.java)
+                "widget" -> addWidget()
+                "sync" -> updateSubscription()
+                "group" -> proxyPanel.chooseGroup(value)
+                "node" -> proxyPanel.chooseNode(value)
+                "test" -> proxyPanel.test()
+                "mode" -> if (value in listOf("rule", "global", "direct")) {
+                    sendBroadcast(Intent(this, ConnectionWidget::class.java)
+                        .setAction(ConnectionWidget.ACTION_MODE).putExtra("mode", value))
+                }
             }
         }
-        findViewById<View>(R.id.aster_profiles).setOnClickListener { open(ProfilesActivity::class.java) }
-        proxyPanel = HomeProxyPanel(this, this) { refreshes.trySend(Unit) }
-        findViewById<View>(R.id.aster_console).setOnClickListener { open(MainActivity::class.java) }
-        findViewById<View>(R.id.aster_settings).setOnClickListener { open(SettingsActivity::class.java) }
-        findViewById<View>(R.id.aster_add_widget).setOnClickListener { addWidget() }
-        findViewById<View>(R.id.aster_update_subscription).setOnClickListener { updateSubscription() }
     }
     private fun updateSubscription() {
         if (updatingProfile != null) return
@@ -91,9 +107,7 @@ class AsterActivity : Activity(), CoroutineScope by MainScope() {
                     return@launch
                 }
                 updatingProfile = profile.uuid.toString()
-                findViewById<TextView>(R.id.aster_update_subscription).apply {
-                    isEnabled = false; setText(R.string.aster_subscription_updating)
-                }
+                home.update("syncing", true)
                 withTimeout(5000) { withProfile { update(profile.uuid) } }
                 subscriptionTimeout = launch { delay(60000); finishSubscriptionUpdate(false) }
             } catch (e: CancellationException) { throw e }
@@ -103,14 +117,13 @@ class AsterActivity : Activity(), CoroutineScope by MainScope() {
     private fun finishSubscriptionUpdate(success: Boolean) {
         updatingProfile = null
         subscriptionTimeout?.cancel()
-        findViewById<TextView>(R.id.aster_update_subscription).apply {
-            isEnabled = true; setText(R.string.aster_update_subscription)
-        }
+        home.update("syncing", false)
         Toast.makeText(this, if (success) R.string.aster_subscription_updated else R.string.aster_subscription_failed, Toast.LENGTH_LONG).show()
         refreshes.trySend(Unit); proxyPanel.refresh()
     }
     override fun onStart() {
         super.onStart()
+        if (dark != nightMode()) recreate()
         registerReceiverCompat(statusReceiver, IntentFilter().apply {
             addAction(Intents.ACTION_CLASH_STARTED)
             addAction(Intents.ACTION_CLASH_STOPPED)
@@ -137,7 +150,7 @@ class AsterActivity : Activity(), CoroutineScope by MainScope() {
                     if (bundle != null) render(WidgetState.fromBundle(bundle))
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) {
-                    if (pendingTarget == null) findViewById<TextView>(R.id.aster_home_status).setText(R.string.aster_home_retry)
+                    if (pendingTarget == null) home.update("retry", true)
                 }
             }
         }
@@ -160,30 +173,19 @@ class AsterActivity : Activity(), CoroutineScope by MainScope() {
                 Toast.makeText(this, R.string.aster_control_timeout, Toast.LENGTH_LONG).show()
             }
         }
-        val views = ConnectionWidget.views(this, state)
-        val parent = findViewById<FrameLayout>(R.id.aster_widget_preview)
-        if (card == null) { card = views.apply(this, parent); parent.addView(card) }
-        else views.reapply(this, card)
-        card?.findViewById<View>(ServiceR.id.aster_node_area)?.setOnClickListener {
-            findViewById<ScrollView>(R.id.aster_home_scroll).smoothScrollTo(0, findViewById<View>(R.id.aster_nodes_section).top)
+        traffic.record(SystemClock.elapsedRealtime(), state)
+        val series = JSONArray()
+        val now = traffic.samples.lastOrNull()?.time ?: 0L
+        traffic.samples.forEach { point ->
+            series.put(JSONArray().put(now - point.time).put(point.down).put(point.up))
         }
-        // The in-app switch calls the controller directly. Only the launcher uses PendingIntents.
-        card?.findViewById<View>(ServiceR.id.aster_power)?.apply {
-            setOnClickListener { toggle() }
-            isEnabled = pendingTarget == null
-            alpha = if (pendingTarget == null) 1f else 0.5f
-        }
-        val message = when (pendingTarget) {
-            true -> R.string.aster_starting
-            false -> R.string.aster_stopping
-            null -> if (state.ready) R.string.aster_home_online
-                else if (state.running) R.string.aster_starting else R.string.aster_home_offline
-        }
-        findViewById<TextView>(R.id.aster_home_status).setText(message)
-        if (pendingTarget != null) {
-            card?.findViewById<TextView>(ServiceR.id.aster_status)?.setText(message)
-            card?.findViewById<TextView>(ServiceR.id.aster_subtitle)?.setText(message)
-        }
+        home.update("status", JSONObject()
+            .put("ready", state.ready).put("running", state.running).put("pending", pendingTarget)
+            .put("title", state.title).put("profile", state.hasProfile).put("delay", state.delay)
+            .put("mode", state.mode.name.lowercase()).put("series", series)
+            .put("down", WidgetFormatting.rate(state.downRate)).put("up", WidgetFormatting.rate(state.upRate))
+            .put("downloaded", WidgetFormatting.bytes(state.downloaded)).put("uploaded", WidgetFormatting.bytes(state.uploaded))
+            .put("peak", WidgetFormatting.rate(traffic.peak())))
     }
 
     private fun toggle() {
@@ -217,7 +219,7 @@ class AsterActivity : Activity(), CoroutineScope by MainScope() {
         proxyPanel.stop()
         super.onStop()
     }
-    override fun onDestroy() { cancel(); super.onDestroy() }
+    override fun onDestroy() { cancel(); home.destroy(); super.onDestroy() }
     private fun open(activity: Class<out Activity>) = startActivity(Intent(this, activity))
     private fun addWidget() {
         if (Build.VERSION.SDK_INT >= 26 && AppWidgetManager.getInstance(this).isRequestPinAppWidgetSupported) {

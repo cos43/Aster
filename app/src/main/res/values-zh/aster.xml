@@ -1,5 +1,5 @@
 <resources>
-<string name="aster_add_widget_short">添加桌面组件</string>
+<string name="aster_add_widget_short">桌面组件</string>
 <string name="aster_update_subscription">更新订阅</string>
 <string name="aster_subscription_updating">更新中…</string>
 <string name="aster_subscription_updated">订阅已更新</string>
@@ -36,11 +36,11 @@
  <string name="aster_widget_hint">节点、实时流量、分流模式与连接开关。
 不用打开 App，一眼看见，一触掌握。</string>
  <string name="aster_add_widget">＋  添加连接组件</string>
- <string name="aster_add_widget_hint">长按桌面空白处 → 小组件 → Aster → 连接。</string>
- <string name="aster_settings">设置</string><string name="aster_console">打开完整控制台  →</string>
+ <string name="aster_add_widget_hint">长按桌面空白处 → 小组件 → Vela → 连接。</string>
+ <string name="aster_settings">设置</string><string name="aster_console">控制台</string>
  <string name="aster_choose_profile">请先导入配置并设为当前配置，再开启连接。</string>
- <string name="aster_control_error">暂时无法连接，请在 Aster 中检查当前配置。</string>
- <string name="aster_about_text">Aster 1.0
+ <string name="aster_control_error">暂时无法连接，请在 Vela 中检查当前配置。</string>
+ <string name="aster_about_text">Vela 1.0
 基于 Clash Meta for Android 2.11.39 与 mihomo 定制。
 
 遵循 GPL-3.0，源码保留上游版权与许可证。

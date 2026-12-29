@@ -11,7 +11,6 @@ import com.github.kr328.clash.design.R
 import com.github.kr328.clash.design.databinding.ComponentLargeActionLabelBinding
 import com.github.kr328.clash.design.util.layoutInflater
 import com.github.kr328.clash.design.util.resolveClickableAttrs
-import com.github.kr328.clash.design.util.selectableItemBackground
 
 class LargeActionLabel @JvmOverloads constructor(
     context: Context,
@@ -54,7 +53,7 @@ class LargeActionLabel @JvmOverloads constructor(
         ) {
             isFocusable = focusable(true)
             isClickable = clickable(true)
-            background = background() ?: context.selectableItemBackground
+            setBackgroundResource(R.drawable.aster_glass_row)
         }
 
         context.theme.obtainStyledAttributes(

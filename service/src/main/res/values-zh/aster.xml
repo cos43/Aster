@@ -1,9 +1,27 @@
 <resources>
-    <string name="aster_widget_name">Aster · 连接</string>
+    <string name="aster_widget_name">Vela · 连接</string>
     <string name="aster_widget_description">查看节点与流量，一键连接，切换规则、全局和直连。</string>
     <string name="aster_connected">已连接</string><string name="aster_disconnected">未连接</string><string name="aster_connecting">正在连接…</string>
     <string name="aster_import_first">先导入一份配置，开启连接</string>
     <string name="aster_mode_rule">规则</string><string name="aster_mode_global">全局</string><string name="aster_mode_direct">直连</string>
     <string name="aster_selected">，已选中</string><string name="aster_connect">连接</string><string name="aster_disconnect">断开连接</string>
-    <string name="aster_refresh">刷新状态</string><string name="aster_widget_error">暂时无法更新，请打开 Aster 重试。</string>
+    <string name="aster_refresh">刷新状态</string><string name="aster_widget_error">暂时无法更新，请打开 Vela 重试。</string>
+
+    <string name="aster_widget_profiles">订阅管理</string>
+    <string name="aster_widget_show_chart">查看流量曲线</string>
+    <string name="aster_widget_show_totals">查看累计流量</string>
+    <string name="aster_widget_status">连接状态</string>
+    <string name="aster_widget_graph">最近 60 秒下载和上传速率</string>
+    <string name="aster_widget_timeout">超时</string>
+    <string name="aster_widget_minute">最近 60 秒</string>
+    <string name="aster_widget_peak">峰值  %1$s</string>
+    <string name="aster_picker_done">完成</string>
+    <string name="aster_picker_groups">选择代理组</string>
+    <string name="aster_picker_open">切换节点</string>
+    <string name="aster_picker_empty">连接一次后即可在桌面选节点</string>
+    <string name="aster_picker_auto">没有可手动选择的代理组</string>
+    <string name="aster_picker_stale">节点列表已更新，请重新选择</string>
+    <string name="aster_picker_selected">已选择 %1$s</string>
+    <string name="vela_down">↓  下载</string>
+    <string name="vela_up">↑  上传</string>
 </resources>

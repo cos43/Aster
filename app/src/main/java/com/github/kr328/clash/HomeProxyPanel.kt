@@ -1,17 +1,10 @@
 package com.github.kr328.clash
 
 import android.app.Activity
-import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
-import android.text.TextUtils
-import android.view.Gravity
-import android.view.View
-import android.widget.LinearLayout
-import android.widget.TextView
 import android.widget.Toast
+import org.json.JSONObject
 import com.github.kr328.clash.service.StatusProvider
 import com.github.kr328.clash.util.withClash
 import kotlinx.coroutines.*
@@ -22,6 +15,7 @@ import org.json.JSONArray
 class HomeProxyPanel(
     private val activity: Activity,
     private val scope: CoroutineScope,
+    private val display: (JSONObject) -> Unit,
     private val onSelectionChanged: () -> Unit,
 ) {
     private data class Node(val name: String, val type: String, val delay: Int)
@@ -38,8 +32,6 @@ class HomeProxyPanel(
     private var renderedKey: Any? = null
     private val endpoint get() = Uri.parse("content://${activity.packageName}.status")
 
-    init { activity.findViewById<View>(R.id.aster_nodes_test).setOnClickListener { test() } }
-
     fun start() {
         refresh()
         updates = scope.launch {
@@ -47,19 +39,21 @@ class HomeProxyPanel(
             while (isActive) {
                 refreshes.receive()
                 try {
-                    val bundle = withContext(Dispatchers.IO) {
-                        activity.contentResolver.call(endpoint, StatusProvider.METHOD_HOME_PROXIES, null, null)
+                    val (bundle, fresh) = withContext(Dispatchers.IO) {
+                        val result = activity.contentResolver.call(endpoint, StatusProvider.METHOD_HOME_PROXIES, null, null)
+                            ?: return@withContext null
+                        val array = JSONArray(result.getString("groups") ?: "[]")
+                        val fresh = (0 until array.length()).map { i ->
+                            val g = array.getJSONObject(i)
+                            val nodes = g.getJSONArray("nodes")
+                            Group(g.getString("name"), g.getString("type"), g.getString("selected"),
+                                (0 until nodes.length()).map { j ->
+                                    val n = nodes.getJSONObject(j)
+                                    Node(n.getString("name"), n.getString("type"), n.optInt("delay"))
+                                })
+                        }
+                        result to fresh
                     } ?: continue
-                    val array = JSONArray(bundle.getString("groups") ?: "[]")
-                    val fresh = (0 until array.length()).map { i ->
-                        val g = array.getJSONObject(i)
-                        val nodes = g.getJSONArray("nodes")
-                        Group(g.getString("name"), g.getString("type"), g.getString("selected"),
-                            (0 until nodes.length()).map { j ->
-                                val n = nodes.getJSONObject(j)
-                                Node(n.getString("name"), n.getString("type"), n.optInt("delay"))
-                            })
-                    }
                     if (profile != bundle.getString("profile")) activeGroup = null
                     profile = bundle.getString("profile")
                     groups = fresh
@@ -68,7 +62,10 @@ class HomeProxyPanel(
                     render()
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) {
-                    if (groups.isEmpty()) activity.findViewById<TextView>(R.id.aster_nodes_hint).setText(R.string.aster_nodes_retry)
+                    if (groups.isEmpty()) {
+                        renderedKey = null
+                        display(JSONObject().put("error", true))
+                    }
                 }
             }
         }
@@ -77,81 +74,30 @@ class HomeProxyPanel(
     fun refresh() { refreshes.trySend(Unit) }
 
     private fun render() {
-        val key = listOf(groups, activeGroup, live, selecting, testing)
+        val key = listOf(groups, activeGroup, profile, live, selecting, testing)
         if (renderedKey == key) return
         renderedKey = key
         val group = groups.firstOrNull { it.name == activeGroup }
-        activity.findViewById<TextView>(R.id.aster_nodes_hint).setText(when {
-            group == null -> R.string.aster_nodes_empty
-            !live -> R.string.aster_nodes_cached
-            group.type != "Selector" -> R.string.aster_nodes_auto
-            else -> R.string.aster_nodes_live
-        })
-        activity.findViewById<TextView>(R.id.aster_nodes_test).apply {
-            setText(if (testing) R.string.aster_testing_nodes else R.string.aster_test_nodes)
-            isEnabled = live && group != null && !testing
-            alpha = if (isEnabled) 1f else 0.45f
+        val nodes = JSONArray()
+        group?.nodes?.forEach { node ->
+            nodes.put(JSONObject().put("name", node.name).put("type", node.type).put("delay", node.delay))
         }
-        val tabs = activity.findViewById<LinearLayout>(R.id.aster_node_groups)
-        tabs.removeAllViews()
-        tabs.visibility = if (groups.size > 1) View.VISIBLE else View.GONE
-        groups.forEach { item ->
-            tabs.addView(TextView(activity).apply {
-                text = item.name; textSize = 13f; gravity = Gravity.CENTER
-                setPadding(dp(14), 0, dp(14), 0)
-                setTextColor(if (item.name == activeGroup) Color.WHITE else Color.rgb(96, 124, 150))
-                background = background(if (item.name == activeGroup) Color.rgb(7, 139, 255) else Color.WHITE)
-                layoutParams = LinearLayout.LayoutParams(-2, dp(38)).apply { marginEnd = dp(8); bottomMargin = dp(10) }
-                setOnClickListener { activeGroup = item.name; render() }
-            })
-        }
-        val grid = activity.findViewById<LinearLayout>(R.id.aster_node_grid)
-        grid.removeAllViews()
-        group?.nodes?.chunked(2)?.forEach { row ->
-            grid.addView(LinearLayout(activity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
-                row.forEachIndexed { index, node -> addView(cell(group, node), LinearLayout.LayoutParams(0, -1, 1f).apply {
-                    if (index == 0) marginEnd = dp(5) else marginStart = dp(5)
-                }) }
-                if (row.size == 1) addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(5) })
-            })
+        display(JSONObject().put("groups", JSONArray(groups.map { it.name })).put("active", activeGroup)
+            .put("nodes", nodes).put("selected", group?.selected).put("live", live)
+            .put("manual", group?.type == "Selector").put("testing", testing).put("switching", selecting))
+    }
+
+    fun chooseGroup(name: String) {
+        if (groups.any { it.name == name }) {
+            activeGroup = name
+            render()
         }
     }
 
-    private fun cell(group: Group, node: Node): View {
-        val selected = group.selected == node.name
-        val foreground = if (selected) Color.WHITE else Color.rgb(18, 37, 58)
-        return LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            minimumHeight = dp(102); setPadding(dp(14), dp(14), dp(14), dp(12))
-            background = background(if (selected) Color.rgb(7, 139, 255) else Color.WHITE)
-            addView(TextView(activity).apply {
-                text = node.name; textSize = 14f; setTextColor(foreground)
-                setTypeface(null, Typeface.BOLD); maxLines = 2; ellipsize = TextUtils.TruncateAt.END
-            }, LinearLayout.LayoutParams(-1, 0, 1f))
-            addView(LinearLayout(activity).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                addView(TextView(activity).apply {
-                    text = if (selecting == node.name) activity.getString(R.string.aster_selecting_node) else node.type
-                    textSize = 11f; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
-                    setTextColor(if (selected) Color.rgb(225, 241, 255) else Color.rgb(96, 124, 150))
-                }, LinearLayout.LayoutParams(0, -2, 1f))
-                addView(TextView(activity).apply {
-                    text = when (node.delay) { 0 -> "— ms"; 65535 -> activity.getString(R.string.aster_node_timeout); else -> "${node.delay} ms" }
-                    textSize = 11f
-                    setTextColor(if (selected) Color.WHITE else when {
-                        node.delay == 0 -> Color.rgb(127, 150, 170)
-                        node.delay < 200 -> Color.rgb(32, 151, 114)
-                        node.delay < 600 -> Color.rgb(195, 137, 37)
-                        else -> Color.rgb(202, 82, 91)
-                    })
-                })
-            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
-            isEnabled = group.type == "Selector" && selecting == null
-            setOnClickListener { if (group.type == "Selector" && selecting == null && !selected) select(group, node) }
-            contentDescription = node.name + if (selected) activity.getString(R.string.aster_node_selected) else ""
-        }
+    fun chooseNode(name: String) {
+        val group = groups.firstOrNull { it.name == activeGroup } ?: return
+        if (group.type != "Selector" || selecting != null || name == group.selected) return
+        select(group, group.nodes.firstOrNull { it.name == name } ?: return)
     }
 
     private fun select(group: Group, node: Node) {
@@ -171,7 +117,7 @@ class HomeProxyPanel(
             finally { selecting = null; renderedKey = null; refresh() }
         }
     }
-    private fun test() {
+    fun test() {
         val group = groups.firstOrNull { it.name == activeGroup } ?: return
         if (!live || testing) return
         testing = true; render()
@@ -182,6 +128,4 @@ class HomeProxyPanel(
             finally { testing = false; renderedKey = null; refresh() }
         }
     }
-    private fun dp(value: Int) = (value * activity.resources.displayMetrics.density).toInt()
-    private fun background(color: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(18).toFloat() }
 }

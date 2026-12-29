@@ -373,4 +373,6 @@
     <string name="shortcut_start_long">Start Clash service</string>
     <string name="shortcut_stop_short">Stop Clash</string>
     <string name="shortcut_stop_long">Stop Clash service</string>
+    <string name="aster_dashboard">Vela  /  Dashboard</string>
+    <string name="aster_first_profile">Add your first profile</string>
 </resources>

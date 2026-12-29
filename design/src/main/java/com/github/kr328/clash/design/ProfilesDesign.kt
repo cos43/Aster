@@ -62,6 +62,7 @@ class ProfilesDesign(context: Context) : Design<ProfilesDesign.Request>(context)
         }
 
         withContext(Dispatchers.Main) {
+            binding.createFirst.visibility = if (profiles.isEmpty()) View.VISIBLE else View.GONE
             binding.updateView.visibility = if (updatable) View.VISIBLE else View.GONE
         }
     }

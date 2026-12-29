@@ -47,4 +47,10 @@
         <attr name="android:background" />
         <attr name="android:foreground" />
     </declare-styleable>
+    <attr name="asterInk" format="color" />
+    <attr name="asterBlue" format="color" />
+    <attr name="asterFill" format="color" />
+    <attr name="asterEdge" format="color" />
+    <attr name="asterTrack" format="color" />
+    <attr name="asterPane" format="color" />
 </resources>

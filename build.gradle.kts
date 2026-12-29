@@ -28,6 +28,8 @@ subprojects {
     }
 
     val isApp = name == "app"
+    val glassPreview = rootProject.findProperty("aster.glassPreview") == "true"
+    val asterName = "Vela"
     val asterAbis = (rootProject.findProperty("aster.abis") as? String)
         ?.split(",")?.map { it.trim() }
         ?: listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
@@ -53,7 +55,8 @@ subprojects {
         defaultConfig {
             if (isApp) {
                 val customApplicationId = queryConfigProperty("custom.application.id") as? String?
-                applicationId = customApplicationId.takeIf { it?.isNotBlank() == true } ?: "io.github.cos43.aster"
+                applicationId = if (glassPreview) "io.github.cos43.aster.glass"
+                else customApplicationId.takeIf { it?.isNotBlank() == true } ?: "io.github.cos43.aster"
             }
 
             project.name.let { name ->
@@ -114,8 +117,8 @@ subprojects {
 
                 buildConfigField("boolean", "PREMIUM", "Boolean.parseBoolean(\"false\")")
 
-                resValue("string", "launch_name", "Aster")
-                resValue("string", "application_name", "Aster")
+                resValue("string", "launch_name", asterName)
+                resValue("string", "application_name", asterName)
 
                 if (isApp && !removeSuffix) {
                     applicationIdSuffix = ".alpha"
@@ -131,8 +134,8 @@ subprojects {
 
                 buildConfigField("boolean", "PREMIUM", "Boolean.parseBoolean(\"false\")")
 
-                resValue("string", "launch_name", "Aster")
-                resValue("string", "application_name", "Aster")
+                resValue("string", "launch_name", asterName)
+                resValue("string", "application_name", asterName)
 
                 if (isApp && !removeSuffix) {
                     applicationIdSuffix = ".meta"

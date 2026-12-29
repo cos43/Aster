@@ -98,6 +98,15 @@ class StatusProvider : ContentProvider() {
                 }
             }
         @Volatile
+        var connectedAt: Long = 0L
+            private set
+
+        @Volatile
         var currentProfile: String? = null
+            set(value) {
+                if (value == null) connectedAt = 0L
+                else if (field == null) connectedAt = android.os.SystemClock.elapsedRealtime()
+                field = value
+            }
     }
 }

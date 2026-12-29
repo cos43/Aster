@@ -1,0 +1,12 @@
+<resources>
+    <color name="vela_ink">#F8FAFF</color>
+    <color name="vela_muted">#C0C7D3</color>
+    <color name="vela_down">#77B7FF</color>
+    <color name="vela_up">#60E8C5</color>
+    <color name="vela_track">#21D9E5FF</color>
+    <color name="vela_chosen">#38FFFFFF</color>
+    <color name="vela_border">#26FFFFFF</color>
+    <color name="vela_start">#F12B303B</color>
+    <color name="vela_end">#EB111722</color>
+    <color name="vela_idle">#E8181A22</color>
+</resources>
